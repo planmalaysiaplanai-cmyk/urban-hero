@@ -35,6 +35,7 @@ export class MissionControl extends EventEmitter {
           <a href="?scenario=heat" data-short="03" class="${config.id === 'heat' ? 'is-active' : ''}">03 Heat</a>
           <a href="?scenario=wildfire" data-short="04" class="${config.id === 'wildfire' ? 'is-active' : ''}">04 Fire</a>
           <a href="?lab=1" data-short="VFX">VFX Lab</a>
+          <a href="./junior.html" data-short="Junior" data-junior-mode>Mod Junior</a>
         </nav>
       </header>
 

@@ -16,6 +16,7 @@ async function boot() {
 
     // Handy for poking at the scene from the console.
     window.app = app;
+    connectJunior(app);
   } catch (error) {
     console.error('[boot] failed to start', error);
     new LoadingScreen().fail(
@@ -25,3 +26,29 @@ async function boot() {
 }
 
 boot();
+
+function connectJunior(app) {
+  const opener = document.querySelector('#mission-control a[data-junior-mode]');
+  if (!opener || typeof HTMLDialogElement === 'undefined' ||
+      typeof HTMLDialogElement.prototype.showModal !== 'function') return;
+
+  opener.setAttribute('aria-haspopup', 'dialog');
+  opener.setAttribute('aria-expanded', 'false');
+  let opening;
+  opener.addEventListener('click', async (event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    opener.setAttribute('aria-busy', 'true');
+    try {
+      opening ??= import('./junior/Overlay.js').then(({ mountJuniorOverlay }) => mountJuniorOverlay(app));
+      const show = await opening;
+      show();
+    } catch (error) {
+      console.error('[junior] unable to open integrated mode', error);
+      opening = undefined;
+      location.assign(opener.href);
+    } finally {
+      opener.removeAttribute('aria-busy');
+    }
+  });
+}

@@ -9,6 +9,7 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    rolldownOptions: { input: { main: 'index.html', junior: 'junior.html' } },
     sourcemap: true,
     chunkSizeWarningLimit: 2000
   },
