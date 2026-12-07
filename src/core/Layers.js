@@ -11,9 +11,10 @@
  */
 export const LAYER = Object.freeze({
   WORLD: 0,
-  VFX: 1,
-  DISTORTION: 2,
-  CONTACT: 3
+  // WebXR reserves layers 1 and 2 for the left and right eyes.
+  VFX: 4,
+  DISTORTION: 5,
+  CONTACT: 6
 });
 
 /** Put an object and all of its descendants on a single layer. */

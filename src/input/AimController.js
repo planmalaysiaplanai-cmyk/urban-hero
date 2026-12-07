@@ -64,6 +64,7 @@ export class AimController extends EventEmitter {
 
     this._pointer = new Vector2();
     this._hasPointer = false;
+    this._worldTarget = null;
     this._hit = new Vector3();
     this._flat = new Vector3();
   }
@@ -128,8 +129,15 @@ export class AimController extends EventEmitter {
 
   /** Latest pointer position in NDC. Kept even while disarmed. */
   point(pointer) {
+    this._worldTarget = null;
     this._pointer.copy(pointer);
     this._hasPointer = true;
+  }
+
+  /** XR controller ground intersection, resolved with the same range rules. */
+  pointWorld(point) {
+    this._hasPointer = false;
+    this._worldTarget = point ? (this._worldTarget ?? new Vector3()).copy(point) : null;
   }
 
   /**
@@ -153,9 +161,10 @@ export class AimController extends EventEmitter {
   _resolve() {
     const c = this.config;
 
-    if (this._hasPointer) {
-      this.raycaster.setFromCamera(this._pointer, this.camera);
-      if (this.raycaster.ray.intersectPlane(GROUND_PLANE, this._hit)) {
+    if (this._worldTarget || this._hasPointer) {
+      if (this._worldTarget) this._hit.copy(this._worldTarget);
+      else this.raycaster.setFromCamera(this._pointer, this.camera);
+      if (this._worldTarget || this.raycaster.ray.intersectPlane(GROUND_PLANE, this._hit)) {
         this._flat.copy(this._hit).sub(this.origin);
         this._flat.y = 0;
         // Behind the caster and dead on top of them are the two degenerate
