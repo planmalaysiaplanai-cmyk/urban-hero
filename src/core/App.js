@@ -1,3 +1,5 @@
+import '../vr/vr.css';
+import { VRLab } from '../vr/VRLab.js';
 import { Vector3, MathUtils } from 'three';
 
 import { Renderer } from './Renderer.js';
@@ -86,7 +88,6 @@ export class App {
     this.time = new Time();
     this.elapsed = 0;
     this.paused = false;
-    this._raf = 0;
 
     /**
      * Seconds left before each ability can be armed again. Per element, so
@@ -201,6 +202,7 @@ export class App {
     this.selectAbility(ELEMENTS[0], { silent: true });
 
     this._focusPoint = new Vector3();
+    this.vr = null;
   }
 
   /** The ability currently in the slot. */
@@ -222,8 +224,9 @@ export class App {
       }
     });
 
-    this.input.on('pointer:move', (pointer) => this.aim.point(pointer));
+    this.input.on('pointer:move', (pointer) => { if (!this.vr?.active) this.aim.point(pointer); });
     this.input.on('pointer:confirm', (pointer) => {
+      if (this.vr?.active) return;
       this.aim.point(pointer);
       this.aim.confirm();
     });
@@ -236,6 +239,7 @@ export class App {
   }
 
   _handleAction(action, slot) {
+    if (this.vr?.active) return;
     if (!this.isLabMode && ['ability', 'cancel', 'toggleHelp', 'clear'].includes(action)) return;
     switch (action) {
       case 'ability': {
@@ -379,20 +383,17 @@ export class App {
     this.loading.setProgress(1, 'Ready');
     this.loading.hide();
 
+    if (this.isLabMode) this.vr = new VRLab(this);
     this.start();
   }
 
   start() {
     this.time.reset();
-    const loop = () => {
-      this._raf = requestAnimationFrame(loop);
-      this.frame();
-    };
-    this._raf = requestAnimationFrame(loop);
+    this.renderer.gl.setAnimationLoop(() => this.frame());
   }
 
   stop() {
-    cancelAnimationFrame(this._raf);
+    this.renderer.gl.setAnimationLoop(null);
   }
 
   /* ------------------------------------------------------------------ */
@@ -426,6 +427,7 @@ export class App {
     // Targeting runs on *real* time so the arrow keeps sweeping and animating
     // while the sandbox is paused — pausing freezes the effects, not the UI.
     this.aim.setOrigin(this.character.position);
+    this.vr?.update(raw);
     this.aim.update(raw);
 
     if (settings.character.turnToAim && this.aim.isArmed) {
@@ -457,18 +459,19 @@ export class App {
       0,
       this.isLabMode ? this.character.position.z + (this.playground?.preset === 'empty' ? 0 : -4) : 0
     );
-    this.shake.update(raw);
+    if (!this.vr?.active) this.shake.update(raw);
     this.flash.update(raw);
-    this.rig.update(raw);
+    if (!this.vr?.active) this.rig.update(raw);
 
     this.contactShadows.setPosition(this.character.position.x, this.character.position.z);
-    this.contactShadows.render(this.scene);
+    if (!this.vr?.active) this.contactShadows.render(this.scene);
 
     /* ---- render ---- */
     // Exactly one cascade shadow update per frame (see Renderer).
     gl.shadowMap.needsUpdate = true;
     this.post.sync(this.elapsed, this.flash);
-    this.post.render();
+    if (this.vr?.active) gl.render(this.scene, this.camera);
+    else this.post.render();
 
     /* ---- readouts ---- */
     for (const element of ELEMENTS) {
@@ -487,6 +490,7 @@ export class App {
 
   dispose() {
     this.stop();
+    this.vr?.dispose();
     this.scenario?.dispose();
     this.missionUI?.dispose();
     this.input.dispose();

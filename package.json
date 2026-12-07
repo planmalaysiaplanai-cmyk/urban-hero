@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test tests/strategy.test.js tests/playground.test.js",
+    "test": "node --test tests/strategy.test.js tests/playground.test.js tests/vr.test.js tests/vr-lifecycle.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -61,6 +61,7 @@ export class Renderer {
   }
 
   handleResize = () => {
+    if (this.gl.xr.isPresenting) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.gl.setPixelRatio(this.targetPixelRatio());
