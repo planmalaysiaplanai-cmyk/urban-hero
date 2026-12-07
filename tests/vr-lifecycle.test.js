@@ -7,8 +7,16 @@ import { ELEMENTS } from '../src/config/settings.js';
 const { VRLab } = await import('../src/vr/VRLab.js');
 
 function fixture(supported = true) {
-  const element = () => ({ style: {}, children: [], setAttribute() {}, append(...items) { this.children.push(...items); }, remove() {}, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) });
-  globalThis.document = { createElement: element, body: { append() {}, classList: { add() {}, remove() {} } } };
+  const element = () => Object.assign(new EventDispatcher(), {
+    style: {}, children: [], attributes: {}, open: false, disabled: false,
+    setAttribute(key, value) { this.attributes[key] = value; },
+    append(...items) { this.children.push(...items); }, remove() {}, focus() {},
+    showModal() { this.open = true; },
+    close() { this.open = false; this.dispatchEvent({type:'close'}); },
+    getContext: () => new Proxy({}, { get: () => () => {}, set: () => true })
+  });
+  const nav = element();
+  globalThis.document = { createElement: element, querySelector: () => nav, body: { append() {}, classList: { add() {}, remove() {} } } };
   globalThis.window = { isSecureContext: true };
   const source = new EventDispatcher();
   source.isSessionSupported = async () => supported;
@@ -61,7 +69,8 @@ test('VR adapter: gesture entry, controller menu, six casts, cooldown, disconnec
   const {app,vr,d,xr,pointAt,clickButton}=fixture();
   await vr.checkSupport(); assert.equal(vr.button.disabled,false);
   const oldPosition=app.camera.position.clone(), depth=frame.uSceneDepth.value;
-  await vr.button.onclick(); assert.equal(vr.active,true); assert.equal(app.rig.controls.enabled,false);
+  vr.button.onclick(); assert.equal(vr.entry.open,true); assert.equal(vr.active,false);
+  await vr.startButton.onclick(); assert.equal(vr.entry.open,false); assert.equal(vr.active,true); assert.equal(app.rig.controls.enabled,false);
   assert.equal(app.paused,false); assert.equal(app.camera.parent,vr.rig);
   assert.equal(xr.session !== undefined,true);
   d.controller.dispatchEvent({type:'connected',data:{handedness:'right'}});
@@ -93,12 +102,51 @@ test('VR adapter: gesture entry, controller menu, six casts, cooldown, disconnec
 });
 
 test('unsupported XR and rejected session preserve desktop lab with a retry message', async () => {
-  let f=fixture(false); await f.vr.checkSupport(); assert.equal(f.vr.button.disabled,true); f.vr.dispose(); f.app.aim.dispose();
+  let f=fixture(false); await f.vr.checkSupport();
+  assert.equal(f.vr.button.disabled,false); assert.equal(f.vr.button.textContent,'VR');
+  assert.equal(f.vr.entry.open,false); f.vr.button.onclick();
+  assert.equal(f.vr.entry.open,true); assert.equal(f.vr.startButton.hidden,true);
+  assert.match(f.vr.note.textContent,/VR tidak tersedia/);
+  f.vr.closeButton.onclick(); assert.equal(f.vr.entry.open,false);
+  f.vr.dispose(); f.app.aim.dispose();
   f=fixture(); await f.vr.checkSupport();
   f.source.requestSession=async()=>{throw new Error('Permission declined');};
   const warn=console.warn; console.warn=()=>{};
   try {await f.vr.request();} finally {console.warn=warn;}
   assert.equal(f.vr.active,false); assert.equal(f.vr.pending,false); assert.equal(f.vr.button.disabled,false);
   assert.match(f.vr.note.textContent,/Cuba semula/); assert.equal(f.app.rig.controls.enabled,true);
+  f.vr.dispose(); f.app.aim.dispose();
+});
+
+
+test('pending support never opens UI or requests a session, even when resolved after dismissal', async () => {
+  const f=fixture(); await f.vr.checkSupport();
+  let resolve, requests=0;
+  f.source.isSessionSupported=()=>new Promise(r=>{resolve=r;});
+  f.source.requestSession=()=>{requests++;};
+  f.vr.supported=null;
+  const checking=f.vr.checkSupport();
+  assert.equal(f.vr.button.textContent,'VR'); assert.equal(f.vr.entry.open,false);
+  f.vr.button.onclick(); assert.equal(f.vr.entry.open,true); assert.equal(f.vr.startButton.hidden,true);
+  assert.match(f.vr.note.textContent,/Sedang menyemak/);
+  f.vr.closeButton.onclick(); resolve(true); await checking;
+  assert.equal(f.vr.entry.open,false); assert.equal(requests,0);
+  f.vr.button.onclick(); assert.equal(f.vr.startButton.hidden,false);
+  f.vr.closeButton.onclick(); f.vr.dispose(); f.app.aim.dispose();
+});
+
+test('dismissed pending session failure stays hidden and cannot start duplicate requests', async () => {
+  const f=fixture(); await f.vr.checkSupport();
+  let reject, requests=0;
+  f.source.requestSession=()=>{requests++; return new Promise((_,r)=>{reject=r;});};
+  f.vr.button.onclick();
+  const request=f.vr.startButton.onclick();
+  assert.equal(requests,1,'requestSession is called synchronously from entry click');
+  await f.vr.request(); assert.equal(requests,1);
+  f.vr.closeButton.onclick();
+  const warn=console.warn; console.warn=()=>{};
+  try {reject(new Error('Permission declined')); await request;} finally {console.warn=warn;}
+  assert.equal(f.vr.entry.open,false); assert.equal(f.vr.active,false);
+  assert.equal(f.vr.button.textContent,'VR'); assert.equal(f.vr.startButton.disabled,false);
   f.vr.dispose(); f.app.aim.dispose();
 });

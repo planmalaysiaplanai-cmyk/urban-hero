@@ -1,6 +1,14 @@
-.vr-lab-entry { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: min(440px, 90vw); text-align: center; color: #d7f5ff; font: 12px/1.4 sans-serif; pointer-events: none; }
-.vr-lab-entry button { pointer-events: auto; background: #123947; color: #effcff; border: 1px solid #68daef; border-radius: 12px; min-height: 44px; padding: 10px 22px; font: bold 16px sans-serif; cursor: pointer; }
-.vr-lab-entry button:disabled { opacity: .7; cursor: default; }
-.vr-lab-entry span { background: #071923e8; padding: 4px 8px; border-radius: 6px; }
-.vr-lab-entry button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
-.vr-lab-active #hud, .vr-lab-active .lil-gui, .vr-lab-active .vr-lab-entry { visibility: hidden; }
+.hud__scenario-nav .vr-lab-launch { flex-shrink:0; min-width:44px; min-height:44px; padding:8px; border:1px solid var(--ui-border); border-radius:8px; background:#123342; color:#e6faff; font:700 13px/1.2 var(--ui-font,system-ui,sans-serif); cursor:pointer; }
+.vr-lab-options { box-sizing:border-box; width:min(400px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); margin:auto; padding:20px; overflow:auto; color:#e8f6ff; background:#0d202d; border:1px solid #458399; border-radius:14px; font:16px/1.5 var(--ui-font,system-ui,sans-serif); pointer-events:auto; }
+.vr-lab-options:not([open]), .vr-lab-options [hidden] { display:none; }
+.vr-lab-options::backdrop { background:#020b1380; }
+.vr-lab-options h2 { margin:0 0 10px; font-size:20px; }
+.vr-lab-options p { margin:0 0 16px; }
+.vr-lab-options button { min-height:44px; padding:8px 14px; margin-right:8px; border:1px solid #5fa4b8; border-radius:8px; background:#163646; color:#fff; font:inherit; cursor:pointer; }
+.vr-lab-options button:disabled { opacity:.6; cursor:default; }
+.vr-lab-options :focus-visible, .vr-lab-launch:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.vr-lab-active #hud, .vr-lab-active .lil-gui, .vr-lab-active .vr-lab-options { visibility:hidden; }
+@media(max-width:600px) {
+  .hud__scenario-nav:has(.vr-lab-launch) > span { display:none; }
+  .hud__scenario-nav:has(.vr-lab-launch) { flex-wrap:wrap; }
+}

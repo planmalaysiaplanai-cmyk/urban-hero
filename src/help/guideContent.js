@@ -34,7 +34,7 @@ export const GUIDE_CONTENT = {
   },
   quest: {
     title: 'Quest VR · VFX Lab',
-    intro: 'Buka VFX Lab melalui HTTPS dalam Meta Quest Browser dengan controller. Tunggu game dimuatkan, kemudian tekan “Masuk VR”.',
+    intro: 'Buka VFX Lab melalui HTTPS dalam Meta Quest Browser dengan controller. Tunggu game dimuatkan, kemudian pilih “VR” di sebelah “Cara Main” dan tekan “Masuk VR”.',
     steps: [
       'Tunjuk butang pada panel terapung dan tekan trigger untuk memilih kuasa atau arena.',
       'Tunjuk tanah dalam arena dan tekan trigger untuk melancarkan kuasa. Tunggu cooldown apabila kuasa belum sedia.',

@@ -44,37 +44,88 @@ export class VRLab {
   }
 
   makeEntry() {
-    this.entry = document.createElement('section');
-    this.entry.className = 'vr-lab-entry';
+    this.supported = null;
     this.button = document.createElement('button');
     this.button.type = 'button';
-    this.button.textContent = 'Semak VR…';
-    this.button.disabled = true;
-    this.note = document.createElement('span');
+    this.button.className = 'vr-lab-launch';
+    this.button.textContent = 'VR';
+    this.button.setAttribute('aria-haspopup', 'dialog');
+    this.button.setAttribute('aria-controls', 'vr-lab-options');
+    this.button.setAttribute('aria-expanded', 'false');
+    document.querySelector('.hud__scenario-nav').append(this.button);
+
+    this.entry = document.createElement('dialog');
+    this.entry.id = 'vr-lab-options';
+    this.entry.className = 'vr-lab-options';
+    this.entry.lang = 'ms';
+    this.entry.setAttribute('aria-labelledby', 'vr-lab-title');
+    const title = document.createElement('h2');
+    title.id = 'vr-lab-title';
+    title.textContent = 'VFX Lab VR';
+    this.note = document.createElement('p');
     this.note.setAttribute('role', 'status');
-    this.note.textContent = 'VFX Lab VR · Meta Quest · controller';
-    this.entry.append(this.button, this.note);
+    this.startButton = document.createElement('button');
+    this.startButton.type = 'button';
+    this.startButton.textContent = 'Masuk VR';
+    this.startButton.onclick = () => this.request();
+    this.closeButton = document.createElement('button');
+    this.closeButton.type = 'button';
+    this.closeButton.textContent = 'Tutup';
+    this.closeButton.onclick = () => this.closeEntry();
+    this.entry.append(title, this.note, this.startButton, this.closeButton);
     document.body.append(this.entry);
-    this.button.onclick = () => this.request();
+    this.button.onclick = () => {
+      if (this.entry.open || this.active) return;
+      this.updateEntry();
+      this.entry.showModal();
+      this.button.setAttribute('aria-expanded', 'true');
+      this.closeButton.focus();
+    };
+    this.entry.addEventListener('cancel', event => { event.preventDefault(); this.closeEntry(); });
+    this.entry.addEventListener('close', () => {
+      this.button.setAttribute('aria-expanded', 'false');
+      if (!this.active && !this.disposed) this.button.focus({ preventScroll: true });
+    });
+    this.entry.addEventListener('keydown', event => {
+      event.stopPropagation();
+      if (event.key === 'Escape') { event.preventDefault(); this.closeEntry(); }
+    });
+    for (const type of ['keyup', 'pointerdown', 'pointerup', 'pointermove', 'wheel']) {
+      this.entry.addEventListener(type, event => event.stopPropagation());
+    }
+    this.updateEntry();
+  }
+
+  closeEntry() {
+    if (this.entry.open) this.entry.close();
+  }
+
+  updateEntry() {
+    // Detection only updates the closed dialog, never the launcher or its visibility.
+    this.startButton.hidden = this.supported !== true;
+    this.startButton.disabled = this.pending || this.active;
+    this.note.textContent = this.supported === null
+      ? 'Sedang menyemak VR. Anda boleh tutup dan terus bermain.'
+      : this.supported
+        ? 'Meta Quest: gunakan controller. Trigger untuk pilih atau lancar; grip untuk tukar kuasa.'
+        : 'VR tidak tersedia pada peranti ini. Gunakan Meta Quest Browser untuk VR, atau tutup dan terus bermain.';
   }
 
   async checkSupport() {
     if (this.disposed || this.active || this.pending) return;
+    const check = this.supportCheck = (this.supportCheck ?? 0) + 1;
     let supported = false;
     try { supported = !!(window.isSecureContext && navigator.xr && await navigator.xr.isSessionSupported('immersive-vr')); }
     catch { /* Keep the desktop lab usable when XR permission is unavailable. */ }
-    if (this.disposed || this.active || this.pending) return;
-    this.button.disabled = !supported;
-    this.button.textContent = supported ? 'Masuk VR' : 'VR tidak tersedia';
-    this.note.textContent = supported
-      ? 'Gunakan controller: tunjuk sasaran dan tekan trigger. Grip untuk tukar kuasa.'
-      : 'Main seperti biasa, atau buka pautan HTTPS ini dalam browser Meta Quest.';
+    if (this.disposed || this.active || this.pending || check !== this.supportCheck) return;
+    this.supported = supported;
+    this.updateEntry();
   }
 
   async request() {
-    if (this.pending || this.active || this.disposed) return;
+    if (this.pending || this.active || this.disposed || this.supported !== true) return;
     this.pending = true;
-    this.button.disabled = true;
+    this.startButton.disabled = true;
     let session;
     try {
       // This call runs directly from the user's button gesture.
@@ -89,7 +140,7 @@ export class VRLab {
       console.warn('[VR Lab]', error);
     } finally {
       this.pending = false;
-      if (!this.disposed) this.button.disabled = this.active;
+      if (!this.disposed) this.startButton.disabled = this.active;
     }
   }
 
@@ -179,6 +230,7 @@ export class VRLab {
       contact: a.contactShadows.group.visible, paused: a.paused
     };
     this.active = true;
+    this.closeEntry();
     a.paused = false;
     a.rig.controls.enabled = false;
     a.shake.reset(); a.flash.reset(); a.aim.cancel(); a.aim.pointWorld(null);
@@ -213,6 +265,7 @@ export class VRLab {
     document.body.classList.remove('vr-lab-active');
     a.renderer.handleResize();
     a.time.reset();
+    this.button.focus({ preventScroll: true });
     this.checkSupport();
   }
 
@@ -274,6 +327,6 @@ export class VRLab {
       d.line.geometry.dispose(); d.line.material.dispose(); d.line.removeFromParent(); d.controller.removeFromParent();
     }
     this.panel.geometry.dispose(); this.panel.material.dispose(); this.texture.dispose(); this.clearDepth.dispose();
-    this.rig.removeFromParent(); this.entry.remove();
+    this.rig.removeFromParent(); this.closeEntry(); this.entry.remove(); this.button.remove();
   }
 }
