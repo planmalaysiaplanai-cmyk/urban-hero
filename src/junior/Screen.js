@@ -1,9 +1,12 @@
+import { mountPlayerGuide } from '../help/PlayerGuide.js';
+import { juniorHint } from '../help/guideContent.js';
 import template from './screen.html?raw';
 import './screen.css';
 import { mountJuniorCityMap } from './FloodMap.js';
 
 export function mountJuniorScreen(root) {
   root.innerHTML = template;
+  mountPlayerGuide({ launcherHost: root.querySelector(".junior-tools"), dialogHost: root, mode: "junior" });
   const worlds = [
     {
       "id": "flood",
@@ -302,6 +305,7 @@ export function mountJuniorScreen(root) {
   function show(mission, step, moveFocus=true) {
     const disruption = Boolean(mission && world?.id === mission.id && stage === 0 && step === 1 && solved);
     world=mission; stage=step; solved=false;
+    el("junior-play-hint").textContent = juniorHint(mission, step, false, mission?.tasks.length);
     if (mission) { musicStarted = true; syncMusic(); }
     floodMap.show(mission?.id);
     if (mission) el('city-title').textContent='Peta bandar: '+mission.title;
@@ -331,7 +335,7 @@ export function mountJuniorScreen(root) {
         makeButton(label,()=>{
           if(solved)return;
           feedback.classList.toggle('hint',!isCorrect); feedback.hidden=false; feedback.textContent=message;
-          if(isCorrect){solved=true; floodMap.apply(step); next.hidden=false; for(const choice of options.children) choice.setAttribute('aria-disabled','true'); next.focus();}
+          if(isCorrect){solved=true; el("junior-play-hint").textContent = juniorHint(mission, step, true, mission.tasks.length); floodMap.apply(step); next.hidden=false; for(const choice of options.children) choice.setAttribute('aria-disabled','true'); next.focus();}
         });
       });
     }

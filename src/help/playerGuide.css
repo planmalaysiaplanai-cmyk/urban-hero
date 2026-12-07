@@ -1,0 +1,27 @@
+button.player-guide-launch { pointer-events:auto; display:inline-flex; align-items:center; justify-content:center; min-width:88px; min-height:44px; padding:8px 12px; border:1px solid #58bfd6; border-radius:8px; background:#123342; color:#e6faff; font:700 14px/1.2 var(--ui-font,system-ui,sans-serif); cursor:pointer; white-space:nowrap; }
+button.player-guide-launch--floating { position:fixed; z-index:10000; top:16px; right:16px; }
+.player-guide { box-sizing:border-box; pointer-events:auto; color-scheme:dark; color:#e8f6ff; background:#0d202d; border:1px solid #458399; border-radius:14px; padding:0; margin:auto; width:min(620px,calc(100vw - 24px)); max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); overflow:auto; overscroll-behavior:contain; box-shadow:0 20px 70px #0009; font:16px/1.55 var(--ui-font,system-ui,sans-serif); text-align:left; letter-spacing:normal; text-transform:none; }
+.player-guide:not([open]) { display:none; }
+.player-guide::backdrop { background:#020b13ba; }
+.player-guide * { box-sizing:border-box; }
+.player-guide .player-guide__header { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 18px; background:#0d202d; border-bottom:1px solid #315267; z-index:1; }
+.player-guide .player-guide__header h2 { margin:0; font-size:23px; color:#d9f8ff; }
+.player-guide button, .player-guide select { min-height:44px; border:1px solid #5fa4b8; border-radius:8px; background:#163646; color:#fff; font:inherit; padding:8px 12px; cursor:pointer; }
+.player-guide .player-guide__body { padding:16px 20px 20px; }
+.player-guide label { display:block; margin-bottom:6px; font-weight:700; }
+.player-guide select { width:100%; }
+.player-guide section { margin:0; padding:0; border:0; border-radius:0; background:transparent; }
+.player-guide h3 { margin:18px 0 6px; font-size:20px; color:#7ee3fa; }
+.player-guide p { margin:8px 0 12px; }
+.player-guide ol { padding-left:24px; margin:12px 0; }
+.player-guide li { padding-left:4px; margin-bottom:12px; }
+.player-guide .player-guide__tip { padding:12px; background:#153240; border-left:3px solid #68d7ef; border-radius:6px; }
+.player-guide .player-guide__keyboard { font-size:13px; color:#b8d3df; }
+.player-guide :focus-visible, .player-guide-launch:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.junior-screen .junior-play-hint { color:#c7e7f4; font-size:1rem; padding:10px 12px; border-left:3px solid #67dcf5; background:#153041; border-radius:6px; }
+.vr-lab-active .player-guide-launch { visibility:hidden; }
+@media(max-width:600px) { .player-guide .player-guide__body { padding:12px 16px 16px; } .player-guide { font-size:16px; } .scenario-switch { flex-wrap:wrap; } .junior-tools { flex-wrap:wrap; } }
+@media(max-width:600px) {
+  .command-bar:has(.player-guide-launch) { height:86px; }
+  .command-bar:has(.player-guide-launch) ~ .mission-panel--brief { top:108px; }
+}

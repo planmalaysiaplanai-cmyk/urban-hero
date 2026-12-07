@@ -1,3 +1,4 @@
+import { mountPlayerGuide } from './help/PlayerGuide.js';
 import { App } from './core/App.js';
 import { LoadingScreen } from './ui/HUD.js';
 
@@ -8,10 +9,13 @@ import { LoadingScreen } from './ui/HUD.js';
  * to the page and reports fatal boot errors somewhere the user can see them.
  */
 const canvas = document.getElementById('viewport');
+const playerGuide = mountPlayerGuide({ launcherHost: document.body, mode: new URLSearchParams(location.search).has('lab') ? 'lab' : 'strategy', floating: true });
 
 async function boot() {
   try {
     const app = new App(canvas);
+    const guideMenu = document.querySelector(app.isLabMode ? ".hud__scenario-nav" : ".scenario-switch");
+    if (guideMenu) playerGuide.place(guideMenu);
     await app.load();
 
     // Handy for poking at the scene from the console.
