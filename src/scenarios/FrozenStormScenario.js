@@ -112,6 +112,7 @@ export class FrozenStormScenario {
 
   async generate() {
     if (this.running) return;
+    if(globalThis.PLANEvent && !await globalThis.PLANEvent.begin('urban-hero')) return;
     this.running = true;
     const runId = ++this._runId;
     this.ui.setAnalyzing();
