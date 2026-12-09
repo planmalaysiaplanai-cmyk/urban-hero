@@ -396,6 +396,7 @@ export class FrozenStormScenario {
       ],
       counterfactual: `${withoutAdaptation} residents remain exposed; estimated recovery ${recoveryHours} hours`
     });
+    globalThis.PLANEvent?.submit({scenario:'frozen-storm',initial:[...this.initialChoices],emergency:[...this.adaptiveChoices]});
     this.stage = 'complete';
     this.running = false;
   }

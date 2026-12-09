@@ -30,6 +30,7 @@ export class StrategyScenario {
 
   async generate() {
     if (this.running || this.stage !== 'observe') return;
+    if(globalThis.PLANEvent && !await globalThis.PLANEvent.begin('urban-hero')) return;
     this.running = true;
     const runId = ++this._runId;
     this.ui.setAnalyzing();
@@ -163,6 +164,7 @@ export class StrategyScenario {
       ],
       counterfactual: `${exposed} residents remain exposed without emergency adaptation`
     });
+    globalThis.PLANEvent?.submit({scenario:this.definition.id,initial:[...this.initialChoices],emergency:[...this.emergencyChoices]});
     this.stage = 'complete';
     this.running = false;
   }
